@@ -30,6 +30,7 @@ opentelemetry-instrumentation-sqlalchemy = "^0.61b0"
 opentelemetry-exporter-otlp = "^1.40.0"
 setuptools = "<=81.0.0"
 alembic = "^1.14.1"
+deedbook-sdk = {git = "https://github.com/JOJO165556/deedbook.git", subdirectory = "sdk-python"}
 
 [build-system]
 requires = ["poetry-core"]

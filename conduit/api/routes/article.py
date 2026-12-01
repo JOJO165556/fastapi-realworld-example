@@ -1,11 +1,12 @@
 import logging
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, BackgroundTasks, Query, status
 
 import conduit.services.article as article_service
 import conduit.services.favorite as favorite_service
 import conduit.services.tag as tag_service
 from conduit.api.dependencies import CurrentOptionalUser, CurrentUser, SessionDB
+from conduit.deedbook_audit import emit_background
 from conduit.exceptions import (
     ArticleAlreadyFavoritedException,
     ArticleNotAuthorException,
@@ -153,6 +154,7 @@ async def create_article(
     session: SessionDB,
     current_user: CurrentUser,
     article_request: ArticleRegisterRequest,
+    background_tasks: BackgroundTasks,
 ) -> ArticleResponse:
     article = article_request.article
     article_db = await article_service.create_article(
@@ -166,6 +168,14 @@ async def create_article(
             article_id=article_db.id,  # type: ignore[arg-type]
             tag_names=article.tag_list,
         )
+    # Audit deedbook : création d'article
+    emit_background(background_tasks, {
+        "action": "create",
+        "actor": {"type": "human", "end_user": current_user.email},
+        "resource": {"type": "record", "id": str(article_db.id), "name": "articles"},
+        "result": {"status": "success"},
+        "change": {"after": {"slug": article_db.slug, "title": article_db.title}},
+    })
     return ArticleResponse(
         article=ArticleDataComplete(
             slug=article_db.slug,
@@ -246,6 +256,7 @@ async def update_article(
     session: SessionDB,
     current_user: CurrentUser,
     article_request: ArticleUpdateRequest,
+    background_tasks: BackgroundTasks,
 ) -> ArticleResponse:
     article = article_request.article
     response = await article_service.get_article_author_tags_favorite(
@@ -287,6 +298,17 @@ async def update_article(
             )
         tags = article.tag_list
 
+    # Audit deedbook : modification d'article
+    emit_background(background_tasks, {
+        "action": "update",
+        "actor": {"type": "human", "end_user": current_user.email},
+        "resource": {"type": "record", "id": str(article_db.id), "name": "articles"},
+        "result": {"status": "success"},
+        "change": {
+            "before": {"slug": slug},
+            "after": {"slug": article_db.slug, "title": article_db.title},
+        },
+    })
     return ArticleResponse(
         article=ArticleDataComplete(
             slug=article_db.slug,
@@ -318,6 +340,7 @@ async def delete_article(
     slug: str,
     session: SessionDB,
     current_user: CurrentUser,
+    background_tasks: BackgroundTasks,
 ) -> None:
     db_article = await article_service.get_article_by_slug(
         session=session,
@@ -331,6 +354,14 @@ async def delete_article(
         session=session,
         article=db_article,
     )
+    # Audit deedbook : suppression d'article
+    emit_background(background_tasks, {
+        "action": "delete",
+        "actor": {"type": "human", "end_user": current_user.email},
+        "resource": {"type": "record", "id": str(db_article.id), "name": "articles"},
+        "result": {"status": "success"},
+        "change": {"before": {"slug": slug, "title": db_article.title}},
+    })
 
 
 @router.post(

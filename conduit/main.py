@@ -26,9 +26,13 @@ from conduit.api.routes.tag import router as tags_router
 from conduit.api.routes.user import router as users_router
 from conduit.core.database import ENGINE
 from conduit.core.settings import get_settings_cached
+from conduit.deedbook_audit import init_audit_client
 from conduit.exceptions import add_http_exception_handler
 
 settings = get_settings_cached()
+
+# Initialisation du client deedbook (no-op si DEEDBOOK_ENGINE_URL manquant)
+init_audit_client()
 
 app = FastAPI(
     title="Conduit Backend API",

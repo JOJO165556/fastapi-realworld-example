@@ -319,3 +319,16 @@ poetry run alembic upgrade head
 
 [Poetry installation]: https://python-poetry.org/docs/#installation
 [Uvicorn]: https://www.uvicorn.org/
+
+## Intégration Deedbook
+
+Ce fork (`deedbook-integration`) est basé sur [`luizcarloscf/fastapi-realworld-example`](https://github.com/luizcarloscf/fastapi-realworld-example) (licence MIT). Il intègre [`deedbook-sdk`](https://github.com/JOJO165556/deedbook) via `BackgroundTasks` sur l'inscription, la mise à jour utilisateur, la création, la modification et la suppression d'article.
+
+### Prérequis
+
+1. Enregistrer l'application côté serveur Deedbook avant d'émettre des événements :
+   ```bash
+   deedbook project add conduit
+   ```
+2. Renseigner `DEEDBOOK_ENGINE_URL`, `DEEDBOOK_API_TOKEN` et `DEEDBOOK_APP_NAME` dans `.env` (voir `.env.example`).
+

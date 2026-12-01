@@ -1,8 +1,9 @@
 import logging
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, BackgroundTasks, status
 
 from conduit.api.dependencies import CurrentUser, SessionDB, SettingsDep, Token
+from conduit.deedbook_audit import emit_background
 from conduit.exceptions import (
     InvalidCredentialsException,
     UserEmailExistsException,
@@ -35,6 +36,7 @@ async def add_user(
     session: SessionDB,
     user_request: UserRegistrationRequest,
     settings: SettingsDep,
+    background_tasks: BackgroundTasks,
 ) -> UserResponse:
     user = user_request.user
     maybe_user_email_db = await user_service.get_user_by_email(
@@ -56,6 +58,14 @@ async def add_user(
         session=session,
         user_registration=user,
     )
+    # Audit deedbook : inscription d'un nouvel utilisateur
+    emit_background(background_tasks, {
+        "action": "create",
+        "actor": {"type": "human", "end_user": user.email},
+        "resource": {"type": "record", "id": str(db_user.id), "name": "users"},
+        "result": {"status": "success"},
+        "change": {"after": {"username": db_user.username, "email": db_user.email}},
+    })
     return UserResponse(
         user=UserData(
             username=db_user.username,
@@ -147,6 +157,7 @@ async def update_current_user(
     current_user: CurrentUser,
     token: Token,
     user_request: UserUpdateRequest,
+    background_tasks: BackgroundTasks,
 ) -> UserResponse:
     user = user_request.user
     if user.email:
@@ -172,6 +183,17 @@ async def update_current_user(
         user_update=user,
         user_current=current_user,
     )
+    # Audit deedbook : mise à jour du profil utilisateur
+    emit_background(background_tasks, {
+        "action": "update",
+        "actor": {"type": "human", "end_user": current_user.email},
+        "resource": {"type": "record", "id": str(current_user.id), "name": "users"},
+        "result": {"status": "success"},
+        "change": {
+            "before": {"username": current_user.username},
+            "after": {"username": current_user.username, "email": current_user.email},
+        },
+    })
     return UserResponse(
         user=UserData(
             email=current_user.email,
