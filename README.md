@@ -322,7 +322,7 @@ poetry run alembic upgrade head
 
 ## Intégration Deedbook
 
-Ce fork (`deedbook-integration`) est basé sur [`luizcarloscf/fastapi-realworld-example`](https://github.com/luizcarloscf/fastapi-realworld-example) (licence MIT). Il intègre [`deedbook-sdk`](https://github.com/JOJO165556/deedbook) via `BackgroundTasks` sur l'inscription, la mise à jour utilisateur, la création, la modification et la suppression d'article.
+Ce fork (`deedbook-integration`) est basé sur [`luizcarloscf/fastapi-realworld-example`](https://github.com/luizcarloscf/fastapi-realworld-example) (licence MIT). Il intègre [`deedbook-sdk`](https://pypi.org/project/deedbook-sdk/) (`^1.1.0`, `AuditClient` via `BackgroundTasks` ; `AsyncAuditClient` également disponible dans le SDK) sur l'inscription, la mise à jour utilisateur, la création, la modification et la suppression d'article.
 
 ### Prérequis
 
